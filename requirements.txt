@@ -1,0 +1,50 @@
+# AI Keyboard Backend - Python Dependencies
+
+# Core Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+
+# Database
+motor==3.3.2  # Async MongoDB driver
+pymongo==4.6.1
+
+# Authentication & Security
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.1.2
+python-dotenv==1.0.0
+
+# Data Validation
+pydantic==2.5.3
+pydantic-settings==2.1.0
+email-validator==2.1.0
+
+# HTTP Client
+httpx==0.26.0
+
+# Logging
+loguru==0.7.2
+
+# Utilities
+python-slugify==8.0.1
+
+# Cryptography (for STM encryption)
+cryptography==42.0.0
+
+# Natural Language Processing (N-gram)
+nltk==3.8.1
+
+# Voice Input (Whisper)
+openai==1.7.2
+python-magic-bin==0.4.14  # For file type detection (Windows-compatible)
+
+# CORS
+python-cors==1.0.0
+
+# Testing
+pytest==7.4.4
+pytest-asyncio==0.23.3
+
+# Optional: Local LLM
+# ollama-python==0.1.6  # Uncomment if using Ollama locally
