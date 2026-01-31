@@ -1,7 +1,8 @@
 """
 Feature flags for modular development.
-Each of 63 modules can be toggled independently.
+Each module can be toggled independently.
 """
+from pydantic import ConfigDict
 from pydantic_settings import BaseSettings
 
 
@@ -35,9 +36,11 @@ class FeatureFlags(BaseSettings):
     PARALLEL_NGRAM_LLM: bool = True
     LLM_STREAMING_ENABLED: bool = True
     
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    model_config = ConfigDict(
+        env_file=".env",
+        case_sensitive=True,
+        extra='ignore'
+    )
 
 
 # Singleton instance

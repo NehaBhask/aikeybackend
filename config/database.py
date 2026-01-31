@@ -46,10 +46,14 @@ class Database:
     def get_database(cls):
         """Get database instance."""
         if cls.client is None:
-            raise RuntimeError("Database not connected. Call connect_db() first.")
+            logger.warning("Database accessed before connection established")
+            return None
         return cls.client[settings.MONGODB_DB_NAME]
 
 
 async def get_db():
     """Dependency for FastAPI routes."""
-    return Database.get_database()
+    db = Database.get_database()
+    if db is None:
+        raise RuntimeError("Database not connected. Call connect_db() first.")
+    return db

@@ -3,6 +3,7 @@ Intelligence API router.
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from loguru import logger
+from typing import List, Optional
 
 from .schemas import (
     IntelligenceAnalysisResponse,

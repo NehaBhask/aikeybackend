@@ -14,31 +14,53 @@ class MetricsCollector:
     """Collect and store metrics events."""
     
     def __init__(self):
-        self.db = Database.get_database()
-        self.collection = self.db.analytics_metrics
-        self._ensure_indexes()
+        self._db = None
+        self._collection = None
+        self._indexes_created = False
+    
+    @property
+    def db(self):
+        """Lazy database access."""
+        if self._db is None:
+            self._db = Database.get_database()
+        return self._db
+    
+    @property
+    def collection(self):
+        """Lazy collection access."""
+        if self._collection is None:
+            if self.db is None:
+                logger.warning("Database not available for analytics")
+                return None
+            self._collection = self.db.analytics_metrics
+            self._ensure_indexes()
+        return self._collection
     
     def _ensure_indexes(self):
         """Create indexes for efficient queries."""
+        if self._indexes_created or self._collection is None:
+            return
+            
         try:
             # Index on timestamp for time-based queries
-            self.collection.create_index("timestamp")
+            self._collection.create_index("timestamp")
             
             # Index on endpoint for endpoint-specific metrics
-            self.collection.create_index("endpoint")
+            self._collection.create_index("endpoint")
             
             # Compound index for endpoint + timestamp
-            self.collection.create_index([("endpoint", 1), ("timestamp", -1)])
+            self._collection.create_index([("endpoint", 1), ("timestamp", -1)])
             
             # Index on user_id for user analytics
-            self.collection.create_index("user_id")
+            self._collection.create_index("user_id")
             
             # TTL index to auto-delete old metrics (30 days)
-            self.collection.create_index(
+            self._collection.create_index(
                 "timestamp",
                 expireAfterSeconds=30 * 24 * 60 * 60  # 30 days
             )
             
+            self._indexes_created = True
             logger.debug("Analytics indexes created")
         except Exception as e:
             logger.warning(f"Failed to create analytics indexes: {e}")
@@ -76,6 +98,10 @@ class MetricsCollector:
             metadata=metadata or {}
         )
         
+        if self.collection is None:
+            logger.debug("Analytics collection not available, skipping metric")
+            return
+        
         try:
             await self.collection.insert_one(event.dict(by_alias=True))
         except Exception as e:
@@ -99,6 +125,9 @@ class MetricsCollector:
         Returns:
             List of metric events
         """
+        if self.collection is None:
+            return []
+            
         query = {
             "timestamp": {"$gte": datetime.utcnow() - timedelta(hours=hours)}
         }
@@ -123,6 +152,9 @@ class MetricsCollector:
         hours: int = 24
     ) -> int:
         """Count total requests."""
+        if self.collection is None:
+            return 0
+            
         query = {
             "timestamp": {"$gte": datetime.utcnow() - timedelta(hours=hours)}
         }
@@ -143,6 +175,9 @@ class MetricsCollector:
         Returns:
             Error rate as 0.0-1.0
         """
+        if self.collection is None:
+            return 0.0
+            
         total = await self.count_requests(endpoint, hours)
         
         if total == 0:
@@ -165,6 +200,9 @@ class MetricsCollector:
         Manually delete old metrics (beyond TTL).
         Usually not needed as MongoDB TTL handles this.
         """
+        if self.collection is None:
+            return 0
+            
         cutoff = datetime.utcnow() - timedelta(days=days)
         result = await self.collection.delete_many({"timestamp": {"$lt": cutoff}})
         

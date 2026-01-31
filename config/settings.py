@@ -2,13 +2,19 @@
 Application settings loaded from environment variables.
 """
 from typing import Optional, List
-from pydantic import Field
+from pydantic import Field, ConfigDict
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
 
 class Settings(BaseSettings):
     """Main application configuration."""
+    
+    model_config = ConfigDict(
+        env_file=".env",
+        case_sensitive=True,
+        extra='ignore'  # Ignore extra fields from .env
+    )
     
     # === APPLICATION ===
     APP_NAME: str = "AI Keyboard Backend"
@@ -86,10 +92,6 @@ class Settings(BaseSettings):
     # === LOGGING ===
     LOG_LEVEL: str = Field(default="INFO")
     LOG_FORMAT: str = Field(default="json")
-    
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
 
 
 @lru_cache()

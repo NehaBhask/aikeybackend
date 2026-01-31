@@ -1,10 +1,13 @@
 """
 Pydantic schemas for authentication API.
 """
-from pydantic import BaseModel, EmailStr, Field, validator
-from typing import Optional
+from pydantic import BaseModel, EmailStr, Field, field_validator, ConfigDict
+from typing import Optional, TYPE_CHECKING
 from datetime import datetime
 import re
+
+if TYPE_CHECKING:
+    from typing import Any
 
 
 class RegisterRequest(BaseModel):
@@ -17,8 +20,9 @@ class RegisterRequest(BaseModel):
     accept_terms: bool
     accept_privacy: bool
     
-    @validator("password")
-    def validate_password(cls, v):
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
         """Validate password strength."""
         if not re.search(r"[A-Z]", v):
             raise ValueError("Password must contain at least one uppercase letter")
@@ -26,8 +30,9 @@ class RegisterRequest(BaseModel):
             raise ValueError("Password must contain at least one number")
         return v
     
-    @validator("accept_terms", "accept_privacy")
-    def validate_acceptance(cls, v):
+    @field_validator("accept_terms", "accept_privacy")
+    @classmethod
+    def validate_acceptance(cls, v: bool) -> bool:
         """Ensure terms and privacy are accepted."""
         if not v:
             raise ValueError("Must accept terms and privacy policy")
@@ -54,15 +59,6 @@ class RefreshTokenRequest(BaseModel):
     refresh_token: str
 
 
-class AuthResponse(BaseModel):
-    """Authentication response."""
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-    expires_in: int  # seconds
-    user: "UserResponse"
-
-
 class UserResponse(BaseModel):
     """User response data."""
     id: str
@@ -71,6 +67,17 @@ class UserResponse(BaseModel):
     is_active: bool
     created_at: datetime
     last_login_at: Optional[datetime]
+
+
+class AuthResponse(BaseModel):
+    """Authentication response."""
+    model_config = ConfigDict(from_attributes=True)
+    
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    expires_in: int  # seconds
+    user: UserResponse
 
 
 class SessionResponse(BaseModel):
